@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dream Travel Destination Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     CSS CUSTOM PROPERTIES & RESET
+  ============================================================ */
+  :root {
+    --ink: #1a1410;
+    --sand: #f5efe6;
+    --warm: #e8ddd0;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --rust: #b85c3a;
+    --ocean: #2d5f7a;
+    --ocean-light: #4a8fa8;
+    --sage: #5a7a5a;
+    --cream: #faf7f2;
+    --shadow-sm: 0 2px 12px rgba(26,20,16,0.08);
+    --shadow-md: 0 8px 32px rgba(26,20,16,0.12);
+    --shadow-lg: 0 20px 60px rgba(26,20,16,0.18);
+    --radius: 4px;
+    --radius-lg: 12px;
+    --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ============================================================
+     BACKGROUND TEXTURE
+  ============================================================ */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(201,168,76,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 90%, rgba(45,95,122,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(184,92,58,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ============================================================
+     LAYOUT WRAPPER
+  ============================================================ */
+  #app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ============================================================
+     SCREEN BASE
+  ============================================================ */
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    animation: screenEnter 0.6s cubic-bezier(0.4,0,0.2,1) both;
+  }
+
+  .screen.active { display: flex; }
+
+  @keyframes screenEnter {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============================================================
+     WELCOME SCREEN
+  ============================================================ */
+  #screen-welcome {
+    text-align: center;
+    gap: 2.5rem;
+    padding: 3rem 1.5rem;
+  }
+
+  .welcome-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(201,168,76,0.12);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    border-radius: 100px;
+  }
+
+  .welcome-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .welcome-title em {
+    font-style: italic;
+    color: var(--rust);
+  }
+
+  .welcome-subtitle {
+    font-size: 1rem;
+    color: #6b5e52;
+    max-width: 480px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  .welcome-destinations {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 560px;
+  }
+
+  .dest-chip {
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--warm);
+    border-radius: 100px;
+    font-size: 0.78rem;
+    color: #7a6a5a;
+    background: rgba(255,255,255,0.6);
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 1rem 2.4rem;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow-md);
+  }
+
+  .btn-primary:hover {
+    background: var(--rust);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .btn-primary svg { transition: transform 0.3s ease; }
+  .btn-primary:hover svg { transform: translateX(4px); }
+
+  /* ============================================================
+     QUIZ SCREEN
+  ============================================================ */
+  #screen-quiz {
+    justify-content: flex-start;
+    padding-top: 0;
+    gap: 0;
+  }
+
+  /* Progress Header */
+  .quiz-header {
+    width: 100%;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--warm);
+    background: rgba(250,247,242,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .quiz-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 3px;
+    background: var(--warm);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--rust));
+    border-radius: 100px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .progress-label {
+    font-size: 0.78rem;
+    color: #8a7a6a;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* Question Card */
+  .quiz-body {
+    flex: 1;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .question-wrapper {
+    animation: questionEnter 0.5s cubic-bezier(0.4,0,0.2,1) both;
+  }
+
+  @keyframes questionEnter {
+    from { opacity: 0; transform: translateX(32px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .question-number {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+  }
+
+  .question-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+    font-weight: 300;
+    line-height: 1.25;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+  }
+
+  .question-hint {
+    font-size: 0.85rem;
+    color: #8a7a6a;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  /* Answer Options */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.875rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .options-grid.cols-1 { grid-template-columns: 1fr; }
+  .options-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .option-card {
+    position: relative;
+    padding: 1.25rem 1.4rem;
+    border: 1.5px solid var(--warm);
+    border-radius: var(--radius-lg);
+    background: rgba(255,255,255,0.7);
+    cursor: pointer;
+    transition: var(--transition);
+    text-align: left;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .option-card:hover {
+    border-color: var(--gold-light);
+    background: rgba(255,255,255,0.95);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .option-card.selected {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.08);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+  }
+
+  .option-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .option-content { flex: 1; min-width: 0; }
+
+  .option-label {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 0.2rem;
+  }
+
+  .option-desc {
+    font-size: 0.76rem;
+    color: #8a7a6a;
+    line-height: 1.4;
+    font-weight: 300;
+  }
+
+  .option-check {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--warm);
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+
+  .option-card.selected .option-check {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .option-check::after {
+    content: '';
+    width: 6px;
+    height: 4px;
+    border-left: 1.5px solid white;
+    border-bottom: 1.5px solid white;
+    transform: rotate(-45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .option-card.selected .option-check::after { opacity: 1; }
+
+  /* Navigation */
+  .quiz-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: #8a7a6a;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.5rem 0;
+    transition: color 0.2s ease;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .btn-back:hover { color: var(--ink); }
+  .btn-back:disabled { opacity: 0.3; pointer-events: none; }
+
+  .btn-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    padding: 0.85rem 2rem;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .btn-next:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-next:not(:disabled):hover {
+    background: var(--ocean);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* ============================================================
+     LOADING SCREEN
+  ============================================================ */
+  #screen-loading {
+    gap: 2rem;
+    text-align: center;
+  }
+
+  .loading-globe {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ocean), var(--ocean-light));
+    position: relative;
+    animation: globeSpin 3s linear infinite;
+    box-shadow: var(--shadow-lg), inset 0 0 30px rgba(255,255,255,0.1);
+  }
+
+  .loading-globe::before {
+    content: '✈';
+    position: absolute;
+    font-size: 2rem;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: globeSpin 3s linear infinite reverse;
+  }
+
+  @keyframes globeSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  .loading-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: var(--ink);
+  }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: left;
+    width: 280px;
+  }
+
+  .loading-step {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.82rem;
+    color: #8a7a6a;
+    opacity: 0;
+    animation: stepReveal 0.5s ease both;
+  }
+
+  .loading-step.done { color: var(--sage); }
+
+  @keyframes stepReveal {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .step-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warm);
+    flex-shrink: 0;
+    transition: background 0.3s ease;
+  }
+
+  .loading-step.done .step-dot { background: var(--sage); }
+
+  /* ============================================================
+     RESULTS SCREEN
+  ============================================================ */
+  #screen-results {
+    justify-content: flex-start;
+    padding: 0;
+    gap: 0;
+  }
+
+  .results-hero {
+    width: 100%;
+    height: 55vh;
+    min-height: 320px;
+    max-height: 500px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .results-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 6s ease;
+  }
+
+  .results-hero:hover .results-hero-img { transform: scale(1.03); }
+
+  .results-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(26,20,16,0.15) 0%,
+      rgba(26,20,16,0.05) 40%,
+      rgba(26,20,16,0.7) 80%,
+      rgba(26,20,16,0.85) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 2.5rem;
+  }
+
+  .results-match-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(201,168,76,0.9);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.9rem;
+    border-radius: 100px;
+    width: fit-content;
+    margin-bottom: 0.75rem;
+  }
+
+  .results-destination-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 300;
+    color: white;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .results-tagline {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.8);
+    font-weight: 300;
+    margin-top: 0.4rem;
+  }
+
+  .results-body {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* Why Section */
+  .why-section {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    border: 1px solid var(--warm);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+  }
+
+  .why-text {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #4a3d32;
+    font-weight: 300;
+  }
+
+  /* Info Cards */
+  .info-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.875rem;
+  }
+
+  .info-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    border: 1px solid var(--warm);
+    text-align: center;
+  }
+
+  .info-card-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .info-card-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8a7a6a;
+    margin-bottom: 0.3rem;
+    font-weight: 500;
+  }
+
+  .info-card-value {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  /* Attractions */
+  .attractions-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .attraction-tag {
+    padding: 0.35rem 0.85rem;
+    background: var(--sand);
+    border-radius: 100px;
+    font-size: 0.8rem;
+    color: #5a4a3a;
+    border: 1px solid var(--warm);
+  }
+
+  /* Top 3 */
+  .top3-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.875rem;
+  }
+
+  .top3-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--warm);
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+  }
+
+  .top3-card:first-child {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(201,168,76,0.2), var(--shadow-sm);
+  }
+
+  .top3-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+  .top3-img-wrap {
+    height: 110px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .top3-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+  }
+
+  .top3-card:hover .top3-img { transform: scale(1.06); }
+
+  .top3-rank {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: white;
+  }
+
+  .top3-rank.rank-1 { background: var(--gold); }
+  .top3-rank.rank-2 { background: #a0a0a0; }
+  .top3-rank.rank-3 { background: #c07a50; }
+
+  .top3-info { padding: 0.875rem; }
+
+  .top3-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 0.3rem;
+  }
+
+  .top3-pct {
+    font-size: 0.78rem;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .top3-style {
+    font-size: 0.72rem;
+    color: #8a7a6a;
+    margin-top: 0.2rem;
+    font-weight: 300;
+  }
+
+  /* Retake */
+  .retake-section {
+    text-align: center;
+    padding: 1rem 0;
+  }
+
+  .btn-retake {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: none;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 0.85rem 2rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .btn-retake:hover {
+    background: var(--ink);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* ============================================================
+     MATCH BAR
+  ============================================================ */
+  .match-bar-wrap { margin: 0.5rem 0 1rem; }
+
+  .match-bar-track {
+    height: 4px;
+    background: var(--warm);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .match-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--rust));
+    border-radius: 100px;
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1) 0.3s;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 640px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .options-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+    .info-cards { grid-template-columns: 1fr 1fr; }
+    .top3-grid { grid-template-columns: 1fr; }
+    .quiz-body { padding: 2rem 1rem; }
+    .results-hero-overlay { padding: 1.5rem; }
+    .results-body { padding: 1.5rem 1rem 2.5rem; }
+    .quiz-header { padding: 1rem 1.25rem; gap: 0.875rem; }
+  }
+
+  @media (max-width: 400px) {
+    .options-grid.cols-3 { grid-template-columns: 1fr; }
+    .info-cards { grid-template-columns: 1fr; }
+  }
+
+  /* ============================================================
+     UTILITY
+  ============================================================ */
+  .hidden { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ======================================================
+       WELCOME SCREEN
+  ====================================================== -->
+  <section id="screen-welcome" class="screen active" role="main" aria-label="Welcome">
+    <div class="welcome-badge">✦ Travel Intelligence Quiz</div>
+    <h1 class="welcome-title">
+      Find Your<br><em>Dream</em> Destination
+    </h1>
+    <p class="welcome-subtitle">
+      Answer 10 thoughtful questions about your travel personality and we'll reveal the destination that was made for you.
+    </p>
+    <div class="welcome-destinations">
+      <span class="dest-chip">🏝 Maldives</span>
+      <span class="dest-chip">🗼 Paris</span>
+      <span class="dest-chip">🌋 Iceland</span>
+      <span class="dest-chip">🗻 Switzerland</span>
+      <span class="dest-chip">🏯 Tokyo</span>
+      <span class="dest-chip">🦁 Cape Town</span>
+      <span class="dest-chip">🌺 Bali</span>
+      <span class="dest-chip">🏙 Dubai</span>
+      <span class="dest-chip">🦘 New Zealand</span>
+      <span class="dest-chip">🦀 Singapore</span>
+    </div>
+    <button class="btn-primary" id="btn-start" aria-label="Start the quiz">
+      Begin Your Journey
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </section>
+
+  <!-- ======================================================
+       QUIZ SCREEN
+  ====================================================== -->
+  <section id="screen-quiz" class="screen" role="main" aria-label="Quiz">
+    <header class="quiz-header">
+      <div class="quiz-logo">Wanderlust ✦</div>
+      <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-label" id="progress-label">1 / 10</div>
+    </header>
+    <div class="quiz-body">
+      <div class="question-wrapper" id="question-wrapper">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================
+       LOADING SCREEN
+  ====================================================== -->
+  <section id="screen-loading" class="screen" role="status" aria-label="Calculating results">
+    <div class="loading-globe" aria-hidden="true"></div>
+    <p class="loading-text">Mapping your perfect journey…</p>
+    <div class="loading-steps" id="loading-steps" aria-live="polite">
+      <!-- Rendered by JS -->
+    </div>
+  </section>
+
+  <!-- ======================================================
+       RESULTS SCREEN
+  ====================================================== -->
+  <section id="screen-results" class="screen" role="main" aria-label="Results">
+    <div class="results-hero" id="results-hero">
+      <img class="results-hero-img" id="results-hero-img" src="" alt="" loading="lazy">
+      <div class="results-hero-overlay">
+        <div class="results-match-badge" id="results-match-badge">✦ 94% Match</div>
+        <h2 class="results-destination-name" id="results-dest-name">Destination</h2>
+        <p class="results-tagline" id="results-tagline">Your dream awaits</p>
+      </div>
+    </div>
+    <div class="results-body">
+
+      <!-- Match bar -->
+      <div class="match-bar-wrap">
+        <div class="match-bar-track">
+          <div class="match-bar-fill" id="match-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Why this destination -->
+      <div class="why-section">
+        <div class="section-label">Why this is your destination</div>
+        <p class="why-text" id="results-why"></p>
+      </div>
+
+      <!-- Info cards -->
+      <div class="info-cards">
+        <div class="info-card">
+          <div class="info-card-icon">🌤</div>
+          <div class="info-card-label">Best Season</div>
+          <div class="info-card-value" id="info-season"></div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">💰</div>
+          <div class="info-card-label">Budget Range</div>
+          <div class="info-card-value" id="info-budget"></div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">✈️</div>
+          <div class="info-card-label">Travel Style</div>
+          <div class="info-card-value" id="info-style"></div>
+        </div>
+      </div>
+
+      <!-- Attractions -->
+      <div class="why-section">
+        <div class="section-label">Must-See Attractions</div>
+        <div class="attractions-list" id="results-attractions"></div>
+      </div>
+
+      <!-- Top 3 -->
+      <div>
+        <div class="section-label" style="margin-bottom:0.875rem">Your Top 3 Matches</div>
+        <div class="top3-grid" id="top3-grid"></div>
+      </div>
+
+      <!-- Retake -->
+      <div class="retake-section">
+        <button class="btn-retake" id="btn-retake">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+            <path d="M2 7.5a5.5 5.5 0 1 1 1.1 3.3M2 11V7.5h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Retake the Quiz
+        </button>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /app -->
+
+<script>
+/* ============================================================
+   DATA LAYER
+   All quiz questions, answer options, and destination profiles
+============================================================ */
+
+const QUIZ_DATA = {
+  questions: [
+    {
+      id: 'climate',
+      text: 'What climate speaks to your soul?',
+      hint: 'Think about the weather you truly thrive in.',
+      layout: 'cols-2',
+      options: [
+        { id: 'tropical',   icon: '🌴', label: 'Tropical & Warm',    desc: 'Sunshine year-round, lush greenery' },
+        { id: 'temperate',  icon: '🍂', label: 'Mild & Temperate',    desc: 'Four seasons, pleasant all year' },
+        { id: 'cold',       icon: '❄️', label: 'Cool & Crisp',        desc: 'Fresh mountain air, snowy peaks' },
+        { id: 'desert',     icon: '🌵', label: 'Hot & Dry',           desc: 'Golden sands, warm nights' },
+      ]
+    },
+    {
+      id: 'budget',
+      text: 'What\'s your travel budget vision?',
+      hint: 'Per person, excluding flights.',
+      layout: 'cols-2',
+      options: [
+        { id: 'budget',     icon: '🎒', label: 'Backpacker',          desc: 'Under $50/day, hostels & street food' },
+        { id: 'mid',        icon: '🧳', label: 'Mid-Range',           desc: '$50–$150/day, comfort & value' },
+        { id: 'premium',    icon: '💼', label: 'Premium',             desc: '$150–$400/day, quality experiences' },
+        { id: 'luxury',     icon: '💎', label: 'Ultra Luxury',        desc: 'No limits, the best of everything' },
+      ]
+    },
+    {
+      id: 'landscape',
+      text: 'Beach or mountains?',
+      hint: 'Where does your heart wander first?',
+      layout: 'cols-2',
+      options: [
+        { id: 'beach',      icon: '🏖',  label: 'Beach & Coast',      desc: 'Ocean, waves, and sandy shores' },
+        { id: 'mountain',   icon: '⛰',  label: 'Mountains & Peaks',  desc: 'Altitude, trails, and alpine views' },
+        { id: 'both',       icon: '🗺',  label: 'Both Please',        desc: 'I want dramatic diversity' },
+        { id: 'urban',      icon: '🏙',  label: 'Urban Skylines',     desc: 'City energy over nature' },
+      ]
+    },
+    {
+      id: 'vibe',
+      text: 'Adventure or pure relaxation?',
+      hint: 'What do you want to feel at the end of each day?',
+      layout: 'cols-2',
+      options: [
+        { id: 'thrill',     icon: '🧗', label: 'Full Thrill',         desc: 'Adrenaline, sports, extreme activities' },
+        { id: 'active',     icon: '🚴', label: 'Actively Exploring',  desc: 'Hiking, cycling, discovery' },
+        { id: 'balanced',   icon: '☯️', label: 'Mix of Both',         desc: 'Some adventure, some chill' },
+        { id: 'relax',      icon: '🧘', label: 'Total Relaxation',    desc: 'Spa, pools, sunbathing, peace' },
+      ]
+    },
+    {
+      id: 'companion',
+      text: 'Who are you traveling with?',
+      hint: 'Your travel companions shape the experience.',
+      layout: 'cols-2',
+      options: [
+        { id: 'solo',       icon: '🚶', label: 'Solo',                desc: 'Just me, full freedom' },
+        { id: 'couple',     icon: '💑', label: 'Romantic Partner',    desc: 'A trip for two' },
+        { id: 'friends',    icon: '👯', label: 'Friends',             desc: 'Squad goals abroad' },
+        { id: 'family',     icon: '👨‍👩‍👧', label: 'Family',             desc: 'Kids, parents, all generations' },
+      ]
+    },
+    {
+      id: 'comfort',
+      text: 'How do you prefer to stay?',
+      hint: 'Your accommodation style reveals a lot.',
+      layout: 'cols-2',
+      options: [
+        { id: 'hostel',     icon: '🛏', label: 'Hostel / Guesthouse', desc: 'Social, budget-friendly stays' },
+        { id: 'boutique',   icon: '🏡', label: 'Boutique Hotel',      desc: 'Charming, character-filled properties' },
+        { id: 'resort',     icon: '🏨', label: 'Full Resort',         desc: 'All-inclusive comfort and amenities' },
+        { id: 'villa',      icon: '🛎', label: 'Private Villa / 5★',  desc: 'Ultimate privacy and opulence' },
+      ]
+    },
+    {
+      id: 'food',
+      text: 'What food experience excites you most?',
+      hint: 'Travel is always better with great eating.',
+      layout: 'cols-2',
+      options: [
+        { id: 'street',     icon: '🍜', label: 'Street Food Culture', desc: 'Night markets, local stalls, bold flavors' },
+        { id: 'fusion',     icon: '🍽', label: 'Modern Fusion',       desc: 'Creative chefs, Michelin concepts' },
+        { id: 'traditional',icon: '🫕', label: 'Traditional & Rustic',desc: 'Authentic regional recipes, family cooking' },
+        { id: 'seafood',    icon: '🦞', label: 'Seafood & Coastal',   desc: 'Fresh catches, ocean-to-table dining' },
+      ]
+    },
+    {
+      id: 'setting',
+      text: 'Nature or city immersion?',
+      hint: 'Where do you find true inspiration?',
+      layout: 'cols-2',
+      options: [
+        { id: 'nature',     icon: '🌿', label: 'Deep Nature',         desc: 'Wilderness, national parks, silence' },
+        { id: 'city',       icon: '🌃', label: 'City Life',           desc: 'Neighborhoods, museums, nightlife' },
+        { id: 'rural',      icon: '🌾', label: 'Rural & Villages',    desc: 'Countryside charm, slow travel' },
+        { id: 'mixed',      icon: '🔀', label: 'City + Nature Mix',   desc: 'Urban base with nature escapes' },
+      ]
+    },
+    {
+      id: 'duration',
+      text: 'How long is your ideal trip?',
+      hint: 'Quality time, however much you have.',
+      layout: 'cols-2',
+      options: [
+        { id: 'weekend',    icon: '🏃', label: '3–5 Days',            desc: 'Quick escape, maximum impact' },
+        { id: 'week',       icon: '📅', label: '1–2 Weeks',           desc: 'Classic vacation length' },
+        { id: 'twoweeks',   icon: '🗓', label: '2–4 Weeks',           desc: 'Deep dive into a destination' },
+        { id: 'extended',   icon: '🌍', label: '1+ Month',            desc: 'Live like a local, slow travel' },
+      ]
+    },
+    {
+      id: 'culture',
+      text: 'How important is cultural immersion?',
+      hint: 'Temples, art, history, local customs.',
+      layout: 'cols-2',
+      options: [
+        { id: 'essential',  icon: '🏛', label: 'Essential',           desc: 'It\'s the whole reason I travel' },
+        { id: 'important',  icon: '🎭', label: 'Very Important',      desc: 'A big part of my itinerary' },
+        { id: 'some',       icon: '🎨', label: 'Some Culture',        desc: 'Mix it in but not the focus' },
+        { id: 'minimal',    icon: '🏄', label: 'Not a Priority',      desc: 'I\'m there for the landscape' },
+      ]
+    },
+  ]
+};
+
+/* ============================================================
+   DESTINATION PROFILES
+   Each destination has trait scores used in the scoring engine.
+   Scores are 0–10 for each answer category.
+============================================================ */
+const DESTINATIONS = [
+  {
+    id: 'bali',
+    name: 'Bali, Indonesia',
+    tagline: 'Island of the Gods',
+    description: 'Where ancient temples meet lush rice terraces and world-class surf breaks.',
+    season: 'May – October',
+    budget: '$50–$250/day',
+    style: 'Culture & Relaxation',
+    image: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=400&q=80&fit=crop',
+    attractions: ['Tanah Lot Temple', 'Tegallalang Rice Terraces', 'Ubud Monkey Forest', 'Seminyak Beach', 'Mount Batur Sunrise', 'Uluwatu Clifftop'],
+    scores: {
+      climate:    { tropical: 10, temperate: 3, cold: 0, desert: 1 },
+      budget:     { budget: 7, mid: 10, premium: 8, luxury: 6 },
+      landscape:  { beach: 8, mountain: 5, both: 10, urban: 2 },
+      vibe:       { thrill: 5, active: 7, balanced: 10, relax: 9 },
+      companion:  { solo: 7, couple: 10, friends: 7, family: 6 },
+      comfort:    { hostel: 7, boutique: 10, resort: 8, villa: 9 },
+      food:       { street: 8, fusion: 6, traditional: 9, seafood: 7 },
+      setting:    { nature: 9, city: 2, rural: 7, mixed: 9 },
+      duration:   { weekend: 2, week: 8, twoweeks: 10, extended: 9 },
+      culture:    { essential: 10, important: 9, some: 7, minimal: 3 },
+    }
+  },
+  {
+    id: 'switzerland',
+    name: 'Switzerland',
+    tagline: 'The Roof of Europe',
+    description: 'Pristine alpine villages, cerulean lakes, and legendary train journeys through the clouds.',
+    season: 'June – September / Dec–Feb',
+    budget: '$200–$600/day',
+    style: 'Adventure & Luxury',
+    image: 'https://images.unsplash.com/photo-1527668752968-14dc70a27c95?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1527668752968-14dc70a27c95?w=400&q=80&fit=crop',
+    attractions: ['Jungfraujoch', 'Matterhorn', 'Lake Geneva', 'Lucerne Old Town', 'Glacier Express', 'Interlaken'],
+    scores: {
+      climate:    { tropical: 0, temperate: 7, cold: 10, desert: 0 },
+      budget:     { budget: 0, mid: 3, premium: 9, luxury: 10 },
+      landscape:  { beach: 1, mountain: 10, both: 7, urban: 3 },
+      vibe:       { thrill: 9, active: 10, balanced: 7, relax: 3 },
+      companion:  { solo: 7, couple: 9, friends: 8, family: 7 },
+      comfort:    { hostel: 3, boutique: 9, resort: 8, villa: 10 },
+      food:       { street: 3, fusion: 8, traditional: 9, seafood: 2 },
+      setting:    { nature: 10, city: 4, rural: 9, mixed: 7 },
+      duration:   { weekend: 3, week: 9, twoweeks: 10, extended: 7 },
+      culture:    { essential: 6, important: 8, some: 9, minimal: 5 },
+    }
+  },
+  {
+    id: 'paris',
+    name: 'Paris, France',
+    tagline: 'The City of Light',
+    description: 'Elegant boulevards, world-class cuisine, art that redefines beauty, and a je ne sais quoi unmatched anywhere.',
+    season: 'April – June / Sep – Oct',
+    budget: '$150–$500/day',
+    style: 'Culture & Romance',
+    image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400&q=80&fit=crop',
+    attractions: ['Eiffel Tower', 'The Louvre', 'Musée d\'Orsay', 'Montmartre', 'Seine River Cruise', 'Versailles Palace'],
+    scores: {
+      climate:    { tropical: 0, temperate: 10, cold: 4, desert: 0 },
+      budget:     { budget: 2, mid: 6, premium: 10, luxury: 10 },
+      landscape:  { beach: 1, mountain: 2, both: 4, urban: 10 },
+      vibe:       { thrill: 2, active: 5, balanced: 8, relax: 9 },
+      companion:  { solo: 7, couple: 10, friends: 7, family: 6 },
+      comfort:    { hostel: 4, boutique: 10, resort: 6, villa: 9 },
+      food:       { street: 5, fusion: 10, traditional: 10, seafood: 7 },
+      setting:    { nature: 2, city: 10, rural: 2, mixed: 6 },
+      duration:   { weekend: 8, week: 10, twoweeks: 8, extended: 6 },
+      culture:    { essential: 10, important: 10, some: 6, minimal: 1 },
+    }
+  },
+  {
+    id: 'tokyo',
+    name: 'Tokyo, Japan',
+    tagline: 'The Future is Now',
+    description: 'An electric collision of ancient temples, neon streets, flawless cuisine, and technological wonder.',
+    season: 'March – May / Oct – Nov',
+    budget: '$80–$300/day',
+    style: 'Urban Culture & Cuisine',
+    image: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=400&q=80&fit=crop',
+    attractions: ['Shibuya Crossing', 'Senso-ji Temple', 'Tsukiji Market', 'Akihabara', 'Mount Fuji Day Trip', 'teamLab Borderless'],
+    scores: {
+      climate:    { tropical: 1, temperate: 10, cold: 3, desert: 0 },
+      budget:     { budget: 5, mid: 10, premium: 9, luxury: 7 },
+      landscape:  { beach: 1, mountain: 4, both: 5, urban: 10 },
+      vibe:       { thrill: 4, active: 7, balanced: 9, relax: 6 },
+      companion:  { solo: 10, couple: 8, friends: 9, family: 7 },
+      comfort:    { hostel: 7, boutique: 9, resort: 5, villa: 6 },
+      food:       { street: 10, fusion: 9, traditional: 10, seafood: 10 },
+      setting:    { nature: 3, city: 10, rural: 2, mixed: 7 },
+      duration:   { weekend: 4, week: 9, twoweeks: 10, extended: 9 },
+      culture:    { essential: 10, important: 9, some: 6, minimal: 1 },
+    }
+  },
+  {
+    id: 'dubai',
+    name: 'Dubai, UAE',
+    tagline: 'Where Excess Meets Excellence',
+    description: 'The world\'s most audacious skyline, golden deserts, and luxury that rewrites the definition of opulent.',
+    season: 'November – April',
+    budget: '$200–$1000/day',
+    style: 'Luxury & Spectacle',
+    image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400&q=80&fit=crop',
+    attractions: ['Burj Khalifa', 'Palm Jumeirah', 'Dubai Mall', 'Desert Safari', 'Dubai Creek', 'Burj Al Arab'],
+    scores: {
+      climate:    { tropical: 3, temperate: 1, cold: 0, desert: 10 },
+      budget:     { budget: 0, mid: 2, premium: 8, luxury: 10 },
+      landscape:  { beach: 6, mountain: 0, both: 4, urban: 10 },
+      vibe:       { thrill: 7, active: 5, balanced: 7, relax: 9 },
+      companion:  { solo: 5, couple: 9, friends: 9, family: 8 },
+      comfort:    { hostel: 0, boutique: 5, resort: 9, villa: 10 },
+      food:       { street: 4, fusion: 10, traditional: 5, seafood: 6 },
+      setting:    { nature: 2, city: 10, rural: 0, mixed: 5 },
+      duration:   { weekend: 8, week: 10, twoweeks: 7, extended: 4 },
+      culture:    { essential: 5, important: 6, some: 8, minimal: 9 },
+    }
+  },
+  {
+    id: 'newzealand',
+    name: 'New Zealand',
+    tagline: 'Middle-Earth is Real',
+    description: 'Glaciers, fjords, volcanic peaks, Māori culture, and outdoor adventures beyond imagination.',
+    season: 'December – February',
+    budget: '$100–$350/day',
+    style: 'Adventure & Nature',
+    image: 'https://images.unsplash.com/photo-1469521669194-babb45599def?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1469521669194-babb45599def?w=400&q=80&fit=crop',
+    attractions: ['Fiordland / Milford Sound', 'Queenstown', 'Hobbiton', 'Bay of Islands', 'Tongariro Alpine Crossing', 'Rotorua'],
+    scores: {
+      climate:    { tropical: 0, temperate: 9, cold: 6, desert: 0 },
+      budget:     { budget: 5, mid: 9, premium: 8, luxury: 6 },
+      landscape:  { beach: 6, mountain: 10, both: 10, urban: 2 },
+      vibe:       { thrill: 10, active: 10, balanced: 7, relax: 3 },
+      companion:  { solo: 9, couple: 8, friends: 10, family: 7 },
+      comfort:    { hostel: 8, boutique: 8, resort: 6, villa: 6 },
+      food:       { street: 5, fusion: 7, traditional: 6, seafood: 9 },
+      setting:    { nature: 10, city: 2, rural: 9, mixed: 8 },
+      duration:   { weekend: 1, week: 7, twoweeks: 10, extended: 10 },
+      culture:    { essential: 7, important: 8, some: 7, minimal: 5 },
+    }
+  },
+  {
+    id: 'maldives',
+    name: 'Maldives',
+    tagline: 'Where Ocean Meets Sky',
+    description: 'Overwater bungalows, crystalline lagoons, and coral reefs in the last true paradise on Earth.',
+    season: 'November – April',
+    budget: '$300–$2000/day',
+    style: 'Luxury & Romance',
+    image: 'https://images.unsplash.com/photo-1573843981267-be1999ff37cd?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1573843981267-be1999ff37cd?w=400&q=80&fit=crop',
+    attractions: ['Overwater Bungalows', 'Coral Reef Snorkeling', 'Manta Ray Dives', 'Seaplane Tours', 'Bioluminescent Beaches', 'Male Atoll'],
+    scores: {
+      climate:    { tropical: 10, temperate: 0, cold: 0, desert: 0 },
+      budget:     { budget: 0, mid: 1, premium: 7, luxury: 10 },
+      landscape:  { beach: 10, mountain: 0, both: 4, urban: 0 },
+      vibe:       { thrill: 3, active: 4, balanced: 7, relax: 10 },
+      companion:  { solo: 3, couple: 10, friends: 5, family: 6 },
+      comfort:    { hostel: 0, boutique: 4, resort: 8, villa: 10 },
+      food:       { street: 2, fusion: 7, traditional: 4, seafood: 10 },
+      setting:    { nature: 8, city: 0, rural: 2, mixed: 3 },
+      duration:   { weekend: 4, week: 9, twoweeks: 10, extended: 5 },
+      culture:    { essential: 2, important: 3, some: 7, minimal: 10 },
+    }
+  },
+  {
+    id: 'iceland',
+    name: 'Iceland',
+    tagline: 'Land of Fire and Ice',
+    description: 'Northern lights dancing above volcanic craters, cascading waterfalls, and geothermal hot springs.',
+    season: 'June – August / Dec – Feb',
+    budget: '$150–$400/day',
+    style: 'Adventure & Wonder',
+    image: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=400&q=80&fit=crop',
+    attractions: ['Northern Lights', 'Blue Lagoon', 'Golden Circle', 'Jökulsárlón Glacier Lagoon', 'Þórsmörk Valley', 'Reykjavik'],
+    scores: {
+      climate:    { tropical: 0, temperate: 4, cold: 10, desert: 0 },
+      budget:     { budget: 2, mid: 5, premium: 9, luxury: 8 },
+      landscape:  { beach: 3, mountain: 9, both: 10, urban: 2 },
+      vibe:       { thrill: 9, active: 10, balanced: 6, relax: 4 },
+      companion:  { solo: 9, couple: 9, friends: 8, family: 6 },
+      comfort:    { hostel: 7, boutique: 9, resort: 6, villa: 7 },
+      food:       { street: 3, fusion: 7, traditional: 8, seafood: 9 },
+      setting:    { nature: 10, city: 2, rural: 8, mixed: 7 },
+      duration:   { weekend: 4, week: 9, twoweeks: 10, extended: 7 },
+      culture:    { essential: 6, important: 7, some: 8, minimal: 5 },
+    }
+  },
+  {
+    id: 'singapore',
+    name: 'Singapore',
+    tagline: 'The Garden City',
+    description: 'A futuristic city-state where hawker centres rival Michelin stars, and supertrees glow by night.',
+    season: 'February – April',
+    budget: '$100–$400/day',
+    style: 'Urban & Culinary',
+    image: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?w=400&q=80&fit=crop',
+    attractions: ['Gardens by the Bay', 'Marina Bay Sands', 'Hawker Centres', 'Sentosa Island', 'Chinatown', 'Clarke Quay'],
+    scores: {
+      climate:    { tropical: 10, temperate: 0, cold: 0, desert: 0 },
+      budget:     { budget: 4, mid: 8, premium: 10, luxury: 8 },
+      landscape:  { beach: 4, mountain: 0, both: 3, urban: 10 },
+      vibe:       { thrill: 4, active: 6, balanced: 9, relax: 7 },
+      companion:  { solo: 8, couple: 8, friends: 9, family: 9 },
+      comfort:    { hostel: 5, boutique: 8, resort: 9, villa: 7 },
+      food:       { street: 10, fusion: 10, traditional: 8, seafood: 9 },
+      setting:    { nature: 4, city: 10, rural: 0, mixed: 8 },
+      duration:   { weekend: 8, week: 10, twoweeks: 7, extended: 5 },
+      culture:    { essential: 8, important: 9, some: 8, minimal: 5 },
+    }
+  },
+  {
+    id: 'capetown',
+    name: 'Cape Town, South Africa',
+    tagline: 'Where Oceans Collide',
+    description: 'Table Mountain rising above two oceans, world-class wine estates, and Big Five safari just hours away.',
+    season: 'November – March',
+    budget: '$70–$250/day',
+    style: 'Adventure & Nature',
+    image: 'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=1400&q=80&fit=crop',
+    thumbImage: 'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=400&q=80&fit=crop',
+    attractions: ['Table Mountain', 'Cape of Good Hope', 'Boulders Beach Penguins', 'Stellenbosch Wine Route', 'Robben Island', 'V&A Waterfront'],
+    scores: {
+      climate:    { tropical: 3, temperate: 9, cold: 2, desert: 3 },
+      budget:     { budget: 7, mid: 10, premium: 8, luxury: 6 },
+      landscape:  { beach: 9, mountain: 9, both: 10, urban: 4 },
+      vibe:       { thrill: 8, active: 10, balanced: 9, relax: 5 },
+      companion:  { solo: 7, couple: 8, friends: 9, family: 7 },
+      comfort:    { hostel: 7, boutique: 10, resort: 7, villa: 8 },
+      food:       { street: 6, fusion: 9, traditional: 7, seafood: 9 },
+      setting:    { nature: 9, city: 5, rural: 6, mixed: 10 },
+      duration:   { weekend: 3, week: 8, twoweeks: 10, extended: 9 },
+      culture:    { essential: 8, important: 8, some: 8, minimal: 4 },
+    }
+  },
+];
+
+/* ============================================================
+   QUIZ ENGINE
+   State management, navigation, and answer storage
+============================================================ */
+const QuizEngine = (() => {
+  let state = {
+    currentIndex: 0,
+    answers: {},    // { questionId: optionId }
+    total: QUIZ_DATA.questions.length,
+  };
+
+  return {
+    reset() {
+      state.currentIndex = 0;
+      state.answers = {};
+    },
+    get currentQuestion() {
+      return QUIZ_DATA.questions[state.currentIndex];
+    },
+    get currentIndex() { return state.currentIndex; },
+    get total() { return state.total; },
+    get answers() { return state.answers; },
+    get isFirst() { return state.currentIndex === 0; },
+    get isLast() { return state.currentIndex === state.total - 1; },
+    get progress() { return ((state.currentIndex) / state.total) * 100; },
+    get progressAfter() { return ((state.currentIndex + 1) / state.total) * 100; },
+
+    selectAnswer(questionId, optionId) {
+      state.answers[questionId] = optionId;
+    },
+    hasAnswer(questionId) {
+      return questionId in state.answers;
+    },
+    getAnswer(questionId) {
+      return state.answers[questionId] || null;
+    },
+    next() {
+      if (!this.isLast) state.currentIndex++;
+    },
+    back() {
+      if (!this.isFirst) state.currentIndex--;
+    },
+    isComplete() {
+      return QUIZ_DATA.questions.every(q => this.hasAnswer(q.id));
+    }
+  };
+})();
+
+/* ============================================================
+   SCORING ENGINE
+   Matches user answers to destination profiles and ranks them
+============================================================ */
+const ScoringEngine = (() => {
+
+  /**
+   * Score a single destination against user answers.
+   * Each answer contributes its score (0–10) from the destination's
+   * score table. We normalize to a percentage.
+   */
+  function scoreDestination(destination, answers) {
+    let total = 0;
+    let maxPossible = 0;
+
+    for (const [questionId, optionId] of Object.entries(answers)) {
+      const scoreTable = destination.scores[questionId];
+      if (!scoreTable) continue;
+      const score = scoreTable[optionId] ?? 0;
+      total += score;
+      maxPossible += 10; // Max per question
+    }
+
+    return maxPossible > 0 ? Math.round((total / maxPossible) * 100) : 0;
+  }
+
+  /**
+   * Rank all destinations and return sorted array with percentages.
+   */
+  function rankDestinations(answers) {
+    const scored = DESTINATIONS.map(dest => ({
+      ...dest,
+      percentage: scoreDestination(dest, answers),
+    }));
+
+    // Sort descending
+    scored.sort((a, b) => b.percentage - a.percentage);
+    return scored;
+  }
+
+  /**
+   * Generate a personalized "why" paragraph based on top traits
+   */
+  function generateWhyText(destination, answers) {
+    const vibeMap = {
+      thrill: 'adrenaline and heart-pounding adventures',
+      active: 'active exploration and discovery',
+      balanced: 'a perfect balance of adventure and downtime',
+      relax: 'pure relaxation and restorative peace',
+    };
+
+    const climateMap = {
+      tropical: 'warm tropical embrace',
+      temperate: 'mild, pleasant climate',
+      cold: 'crisp, cool mountain air',
+      desert: 'warm, sun-drenched days',
+    };
+
+    const companionMap = {
+      solo: 'solo adventures that sharpen the spirit',
+      couple: 'romantic moments built for two',
+      friends: 'unforgettable group memories',
+      family: 'experiences the whole family will cherish',
+    };
+
+    const vibe = vibeMap[answers.vibe] || 'meaningful travel experiences';
+    const climate = climateMap[answers.climate] || 'ideal conditions';
+    const companion = companionMap[answers.companion] || 'your travel party';
+
+    return `${destination.name} was chosen for you because it perfectly aligns with your desire for ${vibe}. With its ${climate}, it delivers exactly what you're looking for. Whether it's the iconic ${destination.attractions[0]} or the world-renowned ${destination.attractions[1]}, every element of this destination was designed for ${companion}. ${destination.description}`;
+  }
+
+  return {
+    compute(answers) {
+      const ranked = rankDestinations(answers);
+      const top = ranked[0];
+      return {
+        ranked,
+        winner: top,
+        why: generateWhyText(top, answers),
+        top3: ranked.slice(0, 3),
+      };
+    }
+  };
+})();
+
+/* ============================================================
+   UI RENDERER
+   All DOM manipulation centralized here
+============================================================ */
+const UIRenderer = (() => {
+
+  const screens = {
+    welcome: document.getElementById('screen-welcome'),
+    quiz:    document.getElementById('screen-quiz'),
+    loading: document.getElementById('screen-loading'),
+    results: document.getElementById('screen-results'),
+  };
+
+  function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    // Trigger reflow for animation replay
+    void screens[name].offsetWidth;
+    screens[name].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function renderQuestion() {
+    const q = QuizEngine.currentQuestion;
+    const idx = QuizEngine.currentIndex;
+    const total = QuizEngine.total;
+    const selectedAnswer = QuizEngine.getAnswer(q.id);
+
+    // Update progress
+    const pct = QuizEngine.progress;
+    const fill = document.getElementById('progress-fill');
+    fill.style.width = pct + '%';
+    const progressBar = fill.closest('[role="progressbar"]');
+    if (progressBar) progressBar.setAttribute('aria-valuenow', Math.round(pct));
+    document.getElementById('progress-label').textContent = `${idx + 1} / ${total}`;
+
+    // Render question HTML
+    const wrapper = document.getElementById('question-wrapper');
+
+    const optionsHTML = q.options.map(opt => {
+      const isSelected = opt.id === selectedAnswer;
+      return `
+        <button
+          class="option-card ${isSelected ? 'selected' : ''}"
+          data-option-id="${opt.id}"
+          aria-pressed="${isSelected}"
+          aria-label="${opt.label}: ${opt.desc}"
+        >
+          <div class="option-icon" aria-hidden="true">${opt.icon}</div>
+          <div class="option-content">
+            <div class="option-label">${opt.label}</div>
+            <div class="option-desc">${opt.desc}</div>
+          </div>
+          <div class="option-check" aria-hidden="true"></div>
+        </button>
+      `;
+    }).join('');
+
+    const hasAnswer = !!selectedAnswer;
+
+    wrapper.innerHTML = `
+      <div class="question-number" aria-label="Question ${idx + 1} of ${total}">
+        Question ${idx + 1} of ${total}
+      </div>
+      <h2 class="question-text">${q.text}</h2>
+      <p class="question-hint">${q.hint}</p>
+      <div class="options-grid ${q.layout}" role="group" aria-label="Answer options">
+        ${optionsHTML}
+      </div>
+      <div class="quiz-nav">
+        <button class="btn-back" id="btn-back" ${QuizEngine.isFirst ? 'disabled' : ''} aria-label="Go to previous question">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M11 7H3M6 3 2 7l4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Back
+        </button>
+        <button class="btn-next" id="btn-next" ${!hasAnswer ? 'disabled' : ''} aria-label="${QuizEngine.isLast ? 'See my results' : 'Next question'}">
+          ${QuizEngine.isLast ? 'See My Results' : 'Next'}
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M3 7h8M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    `;
+
+    // Re-bind option clicks
+    wrapper.querySelectorAll('.option-card').forEach(card => {
+      card.addEventListener('click', () => {
+        EventHandlers.onOptionSelect(q.id, card.dataset.optionId);
+      });
+    });
+
+    // Re-bind nav
+    document.getElementById('btn-back').addEventListener('click', EventHandlers.onBack);
+    document.getElementById('btn-next').addEventListener('click', EventHandlers.onNext);
+  }
+
+  const LOADING_STEPS = [
+    'Analysing your travel personality…',
+    'Weighing climate preferences…',
+    'Matching budget & style…',
+    'Scoring 10 destinations…',
+    'Finding your perfect match…',
+  ];
+
+  function renderLoading(onComplete) {
+    showScreen('loading');
+    const stepsEl = document.getElementById('loading-steps');
+    stepsEl.innerHTML = '';
+
+    let stepIndex = 0;
+
+    function nextStep() {
+      if (stepIndex >= LOADING_STEPS.length) {
+        setTimeout(onComplete, 300);
+        return;
+      }
+      const step = document.createElement('div');
+      step.className = 'loading-step';
+      step.style.animationDelay = (stepIndex * 0.12) + 's';
+      step.innerHTML = `
+        <div class="step-dot"></div>
+        <span>${LOADING_STEPS[stepIndex]}</span>
+      `;
+      stepsEl.appendChild(step);
+      // Mark previous as done
+      if (stepIndex > 0) {
+        stepsEl.children[stepIndex - 1].classList.add('done');
+      }
+      stepIndex++;
+      setTimeout(nextStep, 480);
+    }
+
+    nextStep();
+  }
+
+  function renderResults(result) {
+    showScreen('results');
+
+    const { winner, why, top3 } = result;
+
+    // Hero image
+    document.getElementById('results-hero-img').src = winner.image;
+    document.getElementById('results-hero-img').alt = `${winner.name} travel destination`;
+    document.getElementById('results-match-badge').textContent = `✦ ${winner.percentage}% Match`;
+    document.getElementById('results-dest-name').textContent = winner.name;
+    document.getElementById('results-tagline').textContent = winner.tagline;
+
+    // Match bar (animate after paint)
+    const matchFill = document.getElementById('match-bar-fill');
+    matchFill.style.width = '0%';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        matchFill.style.width = winner.percentage + '%';
+      });
+    });
+
+    // Why text
+    document.getElementById('results-why').textContent = why;
+
+    // Info cards
+    document.getElementById('info-season').textContent = winner.season;
+    document.getElementById('info-budget').textContent = winner.budget;
+    document.getElementById('info-style').textContent = winner.style;
+
+    // Attractions
+    const attractEl = document.getElementById('results-attractions');
+    attractEl.innerHTML = winner.attractions.map(a =>
+      `<span class="attraction-tag">${a}</span>`
+    ).join('');
+
+    // Top 3
+    const top3El = document.getElementById('top3-grid');
+    top3El.innerHTML = top3.map((dest, i) => `
+      <div class="top3-card">
+        <div class="top3-img-wrap">
+          <img
+            class="top3-img"
+            src="${dest.thumbImage}"
+            alt="${dest.name}"
+            loading="lazy"
+          >
+          <div class="top3-rank rank-${i + 1}">${i + 1}</div>
+        </div>
+        <div class="top3-info">
+          <div class="top3-name">${dest.name.split(',')[0]}</div>
+          <div class="top3-pct">${dest.percentage}% match</div>
+          <div class="top3-style">${dest.style}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  return { showScreen, renderQuestion, renderLoading, renderResults };
+})();
+
+/* ============================================================
+   EVENT HANDLERS
+   User interactions and flow control
+============================================================ */
+const EventHandlers = {
+
+  onStart() {
+    QuizEngine.reset();
+    UIRenderer.showScreen('quiz');
+    UIRenderer.renderQuestion();
+  },
+
+  onOptionSelect(questionId, optionId) {
+    QuizEngine.selectAnswer(questionId, optionId);
+    UIRenderer.renderQuestion(); // Re-render to reflect selection & enable Next
+  },
+
+  onNext() {
+    if (!QuizEngine.hasAnswer(QuizEngine.currentQuestion.id)) return;
+
+    if (QuizEngine.isLast) {
+      // Compute results then show loading → results
+      const result = ScoringEngine.compute(QuizEngine.answers);
+      UIRenderer.renderLoading(() => {
+        UIRenderer.renderResults(result);
+      });
+    } else {
+      QuizEngine.next();
+      UIRenderer.renderQuestion();
+    }
+  },
+
+  onBack() {
+    if (!QuizEngine.isFirst) {
+      QuizEngine.back();
+      UIRenderer.renderQuestion();
+    }
+  },
+
+  onRetake() {
+    QuizEngine.reset();
+    UIRenderer.showScreen('welcome');
+  }
+};
+
+/* ============================================================
+   INITIALIZATION
+   Bind static event listeners on page load
+============================================================ */
+(function init() {
+  // Welcome → Start
+  document.getElementById('btn-start').addEventListener('click', EventHandlers.onStart);
+
+  // Results → Retake
+  document.getElementById('btn-retake').addEventListener('click', EventHandlers.onRetake);
+
+  // Keyboard support: Enter/Space on option cards (delegated)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const card = e.target.closest('.option-card');
+      if (card) {
+        e.preventDefault();
+        card.click();
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
